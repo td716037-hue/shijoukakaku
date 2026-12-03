@@ -1,0 +1,2348 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>市場価格マスタークエスト｜需要と供給・均衡価格チャレンジ</title>
+<style>
+  :root {
+    --bg-cream: #f4f1ea;
+    --bg-dot: #e3ddd0;
+    --panel-white: #ffffff;
+    --panel-soft: #faf8f3;
+    --ink: #2b3a4a;
+    --ink-muted: #5b6b7c;
+    /* 教科書・見本準拠：需要(D)＝赤、供給(S)＝青、均衡点(E1)＝緑 */
+    --d-red: #e63946;
+    --d-red-soft: #fdebed;
+    --s-blue: #2b6cb0;
+    --s-blue-soft: #ebf4ff;
+    --eq-green: #2a9d8f;
+    --gold-soft: #fef9c3;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-cream);
+    background-image: radial-gradient(var(--bg-dot) 1.2px, transparent 1.2px);
+    background-size: 16px 16px;
+    color: var(--ink);
+    font-family: "Yu Gothic", "Meiryo", "Hiragino Kaku Gothic ProN", system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 8px 12px;
+  }
+
+  .app-shell {
+    max-width: 1180px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* レトロRPGウィンドウ共通 */
+  .rpg-window {
+    background: var(--panel-white);
+    border: 3px solid var(--ink);
+    border-radius: 10px;
+    box-shadow: 3px 3px 0 var(--ink);
+    position: relative;
+  }
+
+  .rpg-inner-box {
+    background: var(--panel-soft);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+  }
+
+  .rpg-btn {
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    box-shadow: 2px 2px 0 var(--ink);
+    font-family: inherit;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.07s ease, box-shadow 0.07s ease, background-color 0.15s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    user-select: none;
+  }
+
+  .rpg-btn:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .rpg-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 var(--ink);
+  }
+
+  .rpg-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* ================= ヘッダー：RPGステータスバー ================= */
+  .status-header {
+    padding: 7px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #fffdf9;
+  }
+
+  .hero-profile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .avatar-box {
+    width: 40px;
+    height: 40px;
+    background: var(--s-blue-soft);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    animation: bobbing 2.4s ease-in-out infinite;
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+
+  .avatar-box.secret-gold {
+    background: linear-gradient(135deg, #fef08a, #f59e0b);
+    border-color: #92400e;
+    box-shadow: 0 0 12px rgba(245, 158, 11, 0.85);
+  }
+
+  @keyframes bobbing {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2px); }
+  }
+
+  .hero-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .game-title {
+    font-size: 16px;
+    font-weight: 900;
+    letter-spacing: 0.02em;
+  }
+
+  .rank-badge {
+    font-size: 11px;
+    font-weight: 900;
+    background: var(--gold-soft);
+    border: 1.5px solid var(--ink);
+    color: #854d0e;
+    padding: 1px 7px;
+    border-radius: 5px;
+    transition: all 0.3s ease;
+  }
+
+  /* 隠しLv.7 黄金オーラ演出 */
+  .rank-badge.secret-gold {
+    background: linear-gradient(135deg, #fef08a, #fbbf24, #f59e0b);
+    color: #451a03;
+    border-color: #78350f;
+    animation: secretGoldAura 1.8s infinite alternate;
+  }
+
+  @keyframes secretGoldAura {
+    0% { box-shadow: 0 0 4px rgba(245, 158, 11, 0.6); }
+    100% { box-shadow: 0 0 14px rgba(234, 179, 8, 1); }
+  }
+
+  .hero-stats-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 3px;
+    font-size: 11px;
+    font-weight: 800;
+    flex-wrap: wrap;
+  }
+
+  .hearts-wrap {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--d-red);
+  }
+
+  .exp-wrap {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--s-blue);
+  }
+
+  .exp-track {
+    width: 80px;
+    height: 9px;
+    background: #e5e0d5;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .exp-fill {
+    height: 100%;
+    width: 0%;
+    background: #f59e0b;
+    transition: width 0.3s ease, background 0.3s ease;
+  }
+
+  .exp-fill.secret-gold {
+    background: linear-gradient(90deg, #f59e0b, #fde047, #f59e0b);
+  }
+
+  .secret-tag {
+    font-size: 10px;
+    font-weight: 900;
+    color: #92400e;
+    background: #fef08a;
+    border: 1px solid #d97706;
+    padding: 0 4px;
+    border-radius: 3px;
+  }
+
+  .timer-pill {
+    color: var(--ink-muted);
+    background: #f3efe6;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e1;
+  }
+
+  /* モード切替ナビ */
+  .mode-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mode-btn {
+    padding: 5px 10px;
+    font-size: 12px;
+    background: #f8fafc;
+    color: var(--ink);
+  }
+
+  .mode-btn.active {
+    outline: 2.5px solid var(--ink);
+    outline-offset: 1px;
+  }
+
+  .mode-btn[data-mode="free"] { background: #e0f2fe; color: #0369a1; }
+  .mode-btn[data-mode="easy"] { background: #dcfce7; color: #15803d; }
+  .mode-btn[data-mode="normal"] { background: #fef9c3; color: #a16207; }
+  .mode-btn[data-mode="hard"] { background: #fee2e2; color: #b91c1c; }
+  .mode-btn[data-mode="veryhard"] {
+    background: linear-gradient(135deg, #3b0764, #6b21a8);
+    color: #fef08a;
+    border-color: #3b0764;
+    animation: bossPulse 2s infinite;
+  }
+
+  @keyframes bossPulse {
+    0%, 100% { box-shadow: 2px 2px 0 var(--ink), 0 0 0 rgba(168, 85, 247, 0); }
+    50% { box-shadow: 2px 2px 0 var(--ink), 0 0 10px rgba(168, 85, 247, 0.75); }
+  }
+
+  .sound-btn {
+    padding: 5px 8px;
+    font-size: 13px;
+    background: #f3f4f6;
+  }
+
+  /* ================= メイン2カラムレイアウト ================= */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+
+  @media (max-width: 900px) {
+    body {
+      justify-content: flex-start;
+    }
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* ================= 左カラム：グラフ＋価格モニター＋操作 ================= */
+  .board-panel {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .market-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background: var(--panel-soft);
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    padding: 5px 10px;
+  }
+
+  .legend-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .line-swatch {
+    width: 14px;
+    height: 4px;
+    border-radius: 2px;
+  }
+
+  .dot-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--eq-green);
+  }
+
+  .ticker-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    font-weight: 900;
+  }
+
+  .ticker-val {
+    font-size: 14px;
+    color: var(--ink);
+  }
+
+  .diff-badge {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #e5e7eb;
+    color: #374151;
+  }
+
+  .diff-badge.up {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+
+  .diff-badge.down {
+    background: #e0f2fe;
+    color: #0369a1;
+  }
+
+  /* グラフSVGエリア */
+  .svg-frame {
+    border: 2px solid var(--ink);
+    border-radius: 8px;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  svg#graph {
+    width: 100%;
+    height: auto;
+    display: block;
+    touch-action: none;
+  }
+
+  .curve-stroke {
+    fill: none;
+    stroke-width: 4.8;
+    stroke-linecap: round;
+    cursor: grab;
+  }
+
+  .curve-stroke:active {
+    cursor: grabbing;
+  }
+
+  .handle-circle {
+    cursor: ew-resize;
+    transition: r 0.1s ease;
+  }
+
+  .handle-circle:hover {
+    r: 11;
+  }
+
+  /* スライダー操作パネル（需要＝赤、供給＝青） */
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .ctrl-card {
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 2px solid var(--ink);
+  }
+
+  .ctrl-card.demand {
+    background: var(--d-red-soft);
+  }
+
+  .ctrl-card.supply {
+    background: var(--s-blue-soft);
+  }
+
+  .ctrl-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 900;
+    margin-bottom: 4px;
+  }
+
+  .shift-pill {
+    background: #ffffff;
+    border: 1.5px solid var(--ink);
+    padding: 0 6px;
+    border-radius: 5px;
+    font-size: 11px;
+  }
+
+  .ctrl-card input[type="range"] {
+    width: 100%;
+    height: 6px;
+    cursor: pointer;
+    accent-color: var(--ink);
+  }
+
+  .nudge-row {
+    display: flex;
+    gap: 5px;
+    margin-top: 5px;
+  }
+
+  .nudge-btn {
+    flex: 1;
+    padding: 3px 4px;
+    font-size: 11px;
+    background: #ffffff;
+    color: var(--ink);
+  }
+
+  /* ================= 右カラム：RPGクエストウィンドウ ================= */
+  .quest-panel {
+    padding: 11px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .quest-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .quest-badge-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .course-tag {
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 900;
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+
+  .course-tag.boss-tag {
+    background: #3b0764;
+    color: #fef08a;
+  }
+
+  .q-progress-text {
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--ink-muted);
+  }
+
+  .score-text {
+    font-size: 12px;
+    font-weight: 900;
+    color: var(--eq-green);
+  }
+
+  /* ストーリーメッセージ枠 */
+  .scenario-box {
+    padding: 10px 11px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .scenario-icon {
+    font-size: 28px;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .scenario-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .scenario-text {
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.55;
+    color: #1e2d3d;
+  }
+
+  .hint-box {
+    background: var(--gold-soft);
+    border: 1.5px solid #ca8a04;
+    color: #854d0e;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 4px 8px;
+    border-radius: 6px;
+    line-height: 1.4;
+  }
+
+  /* コマンド選択エリア */
+  .command-section {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .step-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 900;
+  }
+
+  .reset-link {
+    background: none;
+    border: none;
+    color: var(--ink-muted);
+    font-size: 11px;
+    font-weight: 800;
+    text-decoration: underline;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .reset-link:hover {
+    color: var(--ink);
+  }
+
+  .choice-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+
+  .choice-btn {
+    padding: 7px 4px;
+    background: #f8fafc;
+    color: var(--ink);
+    font-size: 12px;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .choice-btn .emoji {
+    font-size: 16px;
+  }
+
+  .choice-btn.selected {
+    background: #fef08a;
+    outline: 2.5px solid var(--ink);
+  }
+
+  .action-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .btn-submit {
+    flex: 3;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    background: #22c55e;
+    color: #ffffff;
+  }
+
+  .btn-submit:hover:not(:disabled) {
+    background: #16a34a;
+  }
+
+  .btn-next {
+    flex: 2;
+    padding: 9px 10px;
+    font-size: 13px;
+    background: #f59e0b;
+    color: #ffffff;
+  }
+
+  .btn-next:hover:not(:disabled) {
+    background: #d97706;
+  }
+
+  /* 解説・バトルログウィンドウ */
+  .log-box {
+    padding: 9px 11px;
+    font-size: 12px;
+    line-height: 1.55;
+    min-height: 120px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: #f8fafc;
+  }
+
+  .log-box.ok {
+    background: #ecfdf5;
+    border-color: #15803d;
+  }
+
+  .log-box.ng {
+    background: #fff7ed;
+    border-color: #c2410c;
+  }
+
+  .log-title {
+    font-size: 13px;
+    font-weight: 900;
+    margin-bottom: 3px;
+  }
+
+  .log-summary-pill {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 3px 7px;
+    margin-bottom: 4px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  @keyframes shakeBox {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-5px); }
+    40% { transform: translateX(5px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .shake {
+    animation: shakeBox 0.3s ease-in-out;
+  }
+
+  #confettiCanvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ラスボス出現演出モーダル */
+  .boss-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(25, 15, 38, 0.78);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 16px;
+    animation: fadeInModal 0.25s ease-out;
+  }
+
+  @keyframes fadeInModal {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .boss-modal {
+    max-width: 480px;
+    width: 100%;
+    background: #fffdf9;
+    border: 4px solid #3b0764;
+    border-radius: 14px;
+    box-shadow: 6px 6px 0 #1e1b4b;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .boss-alert-pill {
+    display: inline-block;
+    background: #3b0764;
+    color: #fef08a;
+    font-size: 12px;
+    font-weight: 900;
+    padding: 3px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.08em;
+    margin-bottom: 10px;
+  }
+
+  .boss-sprite {
+    font-size: 58px;
+    line-height: 1.1;
+    margin: 6px 0;
+    animation: bobbing 1.4s ease-in-out infinite;
+  }
+
+  .boss-name {
+    font-size: 20px;
+    font-weight: 900;
+    color: #3b0764;
+    margin-bottom: 8px;
+  }
+
+  .boss-speech {
+    background: #f3e8ff;
+    border: 2px solid #6b21a8;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 13.5px;
+    font-weight: 800;
+    line-height: 1.6;
+    color: #2e1065;
+    margin-bottom: 14px;
+    text-align: left;
+  }
+
+  .boss-btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confettiCanvas"></canvas>
+
+<!-- ラスボス出現イベントモーダル -->
+<div id="bossModal" class="boss-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="bossModalTitle">
+  <div class="boss-modal">
+    <div class="boss-alert-pill">⚠️ WARNING!! ラスボス出現 ⚠️</div>
+    <div class="boss-sprite">🐉</div>
+    <h2 class="boss-name" id="bossModalTitle">混沌の市場王・グランデが現れた！</h2>
+    <div class="boss-speech">
+      「ほほう、HARDモードをノーミスで突破するとは見事だ…！<br>
+      だが、現実の市場では『<b>大きく動く力</b>』と『<b>少しだけ動く力</b>』が複雑にぶつかり合う！<br>
+      真の<b>市場価格マスター</b>を名乗りたくば、わしの『<b>VERY HARD</b>』を打ち破ってみせよ！」
+    </div>
+    <div class="boss-btn-row">
+      <button type="button" class="rpg-btn" style="padding: 10px 16px; font-size: 14px; background: #6b21a8; color: #fef08a;" onclick="challengeBossNow()">
+        🐉 すぐにラスボス戦へ挑む！
+      </button>
+      <button type="button" class="rpg-btn" style="padding: 10px 12px; font-size: 13px; background: #f3f4f6; color: var(--ink);" onclick="closeBossModal()">
+        あとで挑む
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell">
+  <!-- 1. ヘッダー：RPG勇者ステータスバー -->
+  <header class="rpg-window status-header">
+    <div class="hero-profile">
+      <div class="avatar-box" id="heroAvatar" title="商人アバター">🧑‍🌾</div>
+      <div>
+        <div class="hero-title-row">
+          <h1 class="game-title">市場価格マスタークエスト</h1>
+          <span class="rank-badge" id="rankBadge">Lv.<span id="lvDisplay">1</span> <span id="rankTitle">見習い商人</span></span>
+          <span class="secret-tag hidden" id="secretTag">★SECRET MAX★</span>
+        </div>
+        <div class="hero-stats-row">
+          <div class="hearts-wrap" title="ライフ（HP）">
+            <span>HP</span>
+            <span id="heartsDisplay">❤️❤️❤️</span>
+            <div class="exp-track" style="width: 64px; margin-left: 2px;">
+              <div class="exp-fill" id="hpBar" style="width: 100%; background: var(--d-red);"></div>
+            </div>
+          </div>
+          <div class="exp-wrap" title="経験値">
+            <span>EXP</span>
+            <div class="exp-track">
+              <div class="exp-fill" id="xpBar"></div>
+            </div>
+            <span id="xpNumDisplay" style="font-size: 10.5px; color: var(--ink-muted);">0</span>
+          </div>
+          <div class="timer-pill" title="10分クリア目安タイマー">
+            ⏱ <span id="timerDisplay">10:00</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 難易度＆自由練習モード切替 -->
+    <nav class="mode-nav" aria-label="コース選択">
+      <button type="button" class="rpg-btn mode-btn active" data-mode="free" onclick="startFree()">🧭 自由練習</button>
+      <button type="button" class="rpg-btn mode-btn" data-mode="easy" onclick="startSet('easy')">🌱 EASY（基本）</button>
+      <button type="button" class="rpg-btn mode-btn" data-mode="normal" onclick="startSet('normal')">⚔️ NORMAL（標準）</button>
+      <button type="button" class="rpg-btn mode-btn" data-mode="hard" onclick="startSet('hard')">👑 HARD（上級）</button>
+      <button type="button" class="rpg-btn mode-btn hidden" id="veryHardBtn" data-mode="veryhard" onclick="startSet('veryhard')">🐉 VERY HARD</button>
+      <button type="button" class="rpg-btn sound-btn" id="soundBtn" onclick="toggleSound()" title="効果音 ON/OFF">🔊</button>
+    </nav>
+  </header>
+
+  <!-- 2. メイン2カラム：左にグラフ操作盤、右にRPGクエスト -->
+  <main class="main-grid">
+
+    <!-- 左カラム：グラフ盤面＋リアルタイム価格モニター＋操作パネル -->
+    <section class="rpg-window board-panel">
+      <div class="market-bar">
+        <div class="legend-group">
+          <span class="legend-item" style="color: var(--d-red);">
+            <span class="line-swatch" style="background: var(--d-red);"></span>需要曲線(D)
+          </span>
+          <span class="legend-item" style="color: var(--s-blue);">
+            <span class="line-swatch" style="background: var(--s-blue);"></span>供給曲線(S)
+          </span>
+          <span class="legend-item" style="color: var(--eq-green);">
+            <span class="dot-swatch"></span>均衡点(E₁)
+          </span>
+        </div>
+
+        <div class="ticker-group">
+          <div>
+            <span style="color: var(--ink-muted);">均衡価格:</span>
+            <span class="ticker-val" id="priceDisplay">1,000円</span>
+            <span class="diff-badge" id="priceDiffBadge">±0%</span>
+          </div>
+          <div style="border-left: 1.5px solid #cbd5e1; padding-left: 8px;">
+            <span style="color: var(--ink-muted);">取引量:</span>
+            <span class="ticker-val" id="qtyDisplay">500個</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SVGグラフ：縦軸(x=82)・横軸(y=345)から十分な余白を保ち0軸に一切接触しない -->
+      <div class="svg-frame">
+        <svg id="graph" viewBox="0 0 640 390" role="img" aria-label="需要曲線と供給曲線のグラフ">
+          <defs>
+            <clipPath id="plotClip">
+              <rect x="115" y="48" width="465" height="268" rx="4"/>
+            </clipPath>
+          </defs>
+
+          <!-- 背景グリッド -->
+          <g stroke="#e7edf2" stroke-width="1.2">
+            <line x1="82" y1="97" x2="595" y2="97"/>
+            <line x1="82" y1="159" x2="595" y2="159"/>
+            <line x1="82" y1="221" x2="595" y2="221"/>
+            <line x1="82" y1="283" x2="595" y2="283"/>
+            <line x1="185" y1="35" x2="185" y2="345"/>
+            <line x1="287" y1="35" x2="287" y2="345"/>
+            <line x1="390" y1="35" x2="390" y2="345"/>
+            <line x1="492" y1="35" x2="492" y2="345"/>
+          </g>
+
+          <!-- 座標軸 -->
+          <path d="M82 35 V345 H595" fill="none" stroke="#2b3a4a" stroke-width="2.8"/>
+          <polygon points="82,27 76,39 88,39" fill="#2b3a4a"/>
+          <polygon points="603,345 591,339 591,351" fill="#2b3a4a"/>
+
+          <!-- 軸ラベル -->
+          <g fill="#2b3a4a" font-size="14" font-weight="900">
+            <text x="16" y="42">価格(円)</text>
+            <text x="542" y="380">数量(個)</text>
+            <text x="64" y="360">0</text>
+            <text x="26" y="82" fill="#64748b" font-size="12">高</text>
+            <text x="26" y="332" fill="#64748b" font-size="12">低</text>
+            <text x="115" y="368" fill="#64748b" font-size="12">少</text>
+            <text x="505" y="368" fill="#64748b" font-size="12">多</text>
+          </g>
+
+          <!-- 曲線レイヤー（clipPathにより軸と完全に切り離し：需要＝赤、供給＝青） -->
+          <g clip-path="url(#plotClip)">
+            <path id="baseDemandPath" fill="none" stroke="#e63946" stroke-opacity="0.28" stroke-width="2.5" stroke-dasharray="6 5"/>
+            <path id="baseSupplyPath" fill="none" stroke="#2b6cb0" stroke-opacity="0.28" stroke-width="2.5" stroke-dasharray="6 5"/>
+            <g id="demandMoveGroup">
+              <path id="demandPath" class="curve-stroke" stroke="#e63946"/>
+            </g>
+            <g id="supplyMoveGroup">
+              <path id="supplyPath" class="curve-stroke" stroke="#2b6cb0"/>
+            </g>
+          </g>
+
+          <!-- 初期均衡点 E0 ガイド -->
+          <path id="baseEqGuides" stroke="#64748b" stroke-opacity="0.5" stroke-dasharray="4 4" stroke-width="1.6" fill="none"/>
+          <circle id="baseEqPoint" r="5" fill="#64748b" opacity="0.75"/>
+
+          <!-- 新しい均衡点 E1 ガイド -->
+          <path id="eqGuides" stroke="#2a9d8f" stroke-dasharray="6 4" stroke-width="2.4" fill="none"/>
+          <circle id="eqPoint" r="8.5" fill="#2a9d8f" stroke="#ffffff" stroke-width="2.5"/>
+
+          <!-- 基準ラベル -->
+          <text id="p0Label" fill="#64748b" font-size="13" font-weight="bold">P₀</text>
+          <text id="q0Label" fill="#64748b" font-size="13" font-weight="bold">Q₀</text>
+          <text id="e0Label" fill="#64748b" font-size="13" font-weight="bold">E₀</text>
+          <text id="d0Label" fill="#e63946" fill-opacity="0.65" font-size="13" font-weight="bold">D₀</text>
+          <text id="s0Label" fill="#2b6cb0" fill-opacity="0.65" font-size="13" font-weight="bold">S₀</text>
+
+          <!-- 現在ラベル -->
+          <text id="p1Label" fill="#2a9d8f" font-size="15" font-weight="900">P₁</text>
+          <text id="q1Label" fill="#2a9d8f" font-size="15" font-weight="900">Q₁</text>
+          <text id="eqLabel" fill="#2a9d8f" font-size="14" font-weight="900">均衡点 E₁</text>
+
+          <!-- ドラッグハンドル（需要＝赤、供給＝青） -->
+          <circle id="dHandle" class="handle-circle" r="9" fill="#e63946" stroke="#ffffff" stroke-width="2.5"/>
+          <circle id="sHandle" class="handle-circle" r="9" fill="#2b6cb0" stroke="#ffffff" stroke-width="2.5"/>
+
+          <!-- 曲線ラベル -->
+          <text id="dLabel" fill="#e63946" font-size="15" font-weight="900">需要曲線(D)</text>
+          <text id="sLabel" fill="#2b6cb0" font-size="15" font-weight="900">供給曲線(S)</text>
+        </svg>
+      </div>
+
+      <!-- 2列操作スライダー＆ボタン（-30〜+30：需要＝赤、供給＝青） -->
+      <div class="controls-grid">
+        <div class="ctrl-card demand">
+          <div class="ctrl-head">
+            <span>🔴 需要曲線(D) 買いたい量</span>
+            <span class="shift-pill" id="dValue">中央 (0)</span>
+          </div>
+          <input id="dSlider" type="range" min="-30" max="30" step="1" value="0" aria-label="需要曲線の移動スライダー">
+          <div class="nudge-row">
+            <button type="button" class="rpg-btn nudge-btn" onclick="nudge('d', -5)">◀ 左へ（減少）</button>
+            <button type="button" class="rpg-btn nudge-btn" onclick="nudge('d', 5)">右へ（増加） ▶</button>
+          </div>
+        </div>
+
+        <div class="ctrl-card supply">
+          <div class="ctrl-head">
+            <span>🔵 供給曲線(S) 売りたい量</span>
+            <span class="shift-pill" id="sValue">中央 (0)</span>
+          </div>
+          <input id="sSlider" type="range" min="-30" max="30" step="1" value="0" aria-label="供給曲線の移動スライダー">
+          <div class="nudge-row">
+            <button type="button" class="rpg-btn nudge-btn" onclick="nudge('s', -5)">◀ 左へ（減少）</button>
+            <button type="button" class="rpg-btn nudge-btn" onclick="nudge('s', 5)">右へ（増加） ▶</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右カラム：RPGクエストウィンドウ＆コマンド選択 -->
+    <section id="questPanel" class="rpg-window quest-panel">
+      <div style="display: flex; flex-direction: column; gap: 7px;">
+        <div class="quest-top-bar">
+          <div class="quest-badge-wrap">
+            <span class="course-tag" id="modeBadge">🧭 自由練習</span>
+            <span class="q-progress-text" id="questionTitle">サンドボックス</span>
+          </div>
+          <div class="score-text">
+            正解: <span id="scoreDisplay">0</span> / <span id="totalDisplay">0</span>
+          </div>
+        </div>
+
+        <div class="rpg-inner-box scenario-box">
+          <div class="scenario-icon" id="eventIcon">📜</div>
+          <div class="scenario-body">
+            <p class="scenario-text" id="scenario">
+              市場価格マスターの世界へようこそ！赤の「需要曲線(D)」と青の「供給曲線(S)」を動かして、均衡価格と取引量がどう変わるか実験しよう。
+            </p>
+            <div class="hint-box hidden" id="hintBox">
+              💡 ヒント：<span id="hintText"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="command-section">
+        <div class="step-header">
+          <span>▼ グラフを動かしたら、新しい均衡価格を選ぼう</span>
+          <button type="button" class="reset-link" onclick="resetGraph()">↺ 曲線を中央に戻す</button>
+        </div>
+
+        <div class="choice-grid" id="answerChoices">
+          <button type="button" class="rpg-btn choice-btn" data-answer="up" onclick="choose('up')">
+            <span class="emoji">📈</span>
+            <span>高くなる</span>
+          </button>
+          <button type="button" class="rpg-btn choice-btn" data-answer="same" onclick="choose('same')">
+            <span class="emoji">➡️</span>
+            <span>変わらない</span>
+          </button>
+          <button type="button" class="rpg-btn choice-btn" data-answer="down" onclick="choose('down')">
+            <span class="emoji">📉</span>
+            <span>安くなる</span>
+          </button>
+        </div>
+
+        <!-- 自由練習では「次へ ▶」を非表示にする -->
+        <div class="action-row">
+          <button type="button" class="rpg-btn btn-submit" id="checkBtn" onclick="checkAnswer()">
+            📊 今のグラフを分析
+          </button>
+          <button type="button" class="rpg-btn btn-next hidden" id="nextBtn" onclick="nextQuestion()" disabled>
+            次の問題へ ▶
+          </button>
+        </div>
+      </div>
+
+      <div class="rpg-inner-box log-box" id="feedback" aria-live="polite">
+        <div>
+          <div class="log-title" style="color: var(--ink);">📖 冒険のヒント（需要と供給のルール）</div>
+          <div>・<b>🔴 需要（買いたい量）</b>が増える ➔ 右へ移動 ➔ 価格は<b>高くなる</b></div>
+          <div>・<b>🔵 供給（売りたい量）</b>が増える ➔ 右へ移動 ➔ 価格は<b>安くなる</b></div>
+          <div style="margin-top: 3px; color: var(--s-blue); font-weight: 800;">
+            上の「🌱 EASY（基本）」「⚔️ NORMAL（標準）」「👑 HARD（上級）」からクエストを選ぼう！
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+
+  // ================= ゲーム状態管理 =================
+  const MAX_MISTAKES = 3;
+  let d = 0;
+  let s = 0;
+  let selected = null;
+  let answered = false;
+  let mode = 'free';
+  let questions = [];
+  let qi = 0;
+  let correct = 0;
+  let attempted = 0;
+  let mistakes = 0;
+  let combo = 0;
+  let questXpEarned = 0;
+  let xp = 0;
+  let lv = 1;
+  let soundEnabled = true;
+  let questStartTime = Date.now();
+  let veryHardUnlocked = false;
+
+  try {
+    veryHardUnlocked = localStorage.getItem('market_quest_vh_unlocked') === '1';
+  } catch (e) {}
+
+  // 全7段階レベルテーブル（Lv.1〜Lv.6 + 上位層向け隠しLv.7「超越の経済神」）
+  const RANKS = [
+    { lv: 1, minXp: 0, title: '見習い商人', avatar: '🧑‍🌾' },
+    { lv: 2, minXp: 100, title: '一人前のバイヤー', avatar: '🏪' },
+    { lv: 3, minXp: 240, title: '敏腕マーケット分析官', avatar: '⚖️' },
+    { lv: 4, minXp: 420, title: '大商会の参謀', avatar: '🎩' },
+    { lv: 5, minXp: 620, title: '経済の賢者', avatar: '🔮' },
+    { lv: 6, minXp: 800, title: '伝説の市場王', avatar: '👑' },
+    { lv: 7, minXp: 920, title: '超越の経済神', avatar: '🌟', secret: true }
+  ];
+
+  // 難易度別の基本EXPとノーミスパーフェクトボーナス
+  const EXP_CONFIG = {
+    easy: { base: 25, perfect: 50 },
+    normal: { base: 35, perfect: 75 },
+    hard: { base: 50, perfect: 100 },
+    veryhard: { base: 70, perfect: 150 }
+  };
+
+  // ================= 経験値・レベルアップ処理（隠しLv.7覚醒対応） =================
+  function gainExp(amount) {
+    xp = Math.max(0, xp + (Number.isFinite(amount) ? amount : 0));
+    let currentRank = RANKS[0];
+    let nextRank = RANKS[1];
+
+    for (let i = RANKS.length - 1; i >= 0; i--) {
+      if (xp >= RANKS[i].minXp) {
+        currentRank = RANKS[i];
+        nextRank = RANKS[i + 1] || null;
+        break;
+      }
+    }
+
+    lv = currentRank.lv;
+    $('lvDisplay').textContent = lv;
+    $('rankTitle').textContent = currentRank.title;
+    $('heroAvatar').textContent = currentRank.avatar;
+    $('xpNumDisplay').textContent = `${xp} EXP`;
+
+    const isSecret = Boolean(currentRank.secret);
+    $('rankBadge').classList.toggle('secret-gold', isSecret);
+    $('heroAvatar').classList.toggle('secret-gold', isSecret);
+    $('xpBar').classList.toggle('secret-gold', isSecret);
+    $('secretTag').classList.toggle('hidden', !isSecret);
+
+    if (!nextRank) {
+      $('xpBar').style.width = '100%';
+    } else {
+      const span = Math.max(1, nextRank.minXp - currentRank.minXp);
+      const progress = ((xp - currentRank.minXp) / span) * 100;
+      $('xpBar').style.width = `${Math.max(0, Math.min(100, progress))}%`;
+    }
+  }
+
+  // ================= 10分クリア目安カウントダウンタイマー =================
+  const LESSON_DURATION_SEC = 600;
+  setInterval(() => {
+    const elapsed = Math.floor((Date.now() - questStartTime) / 1000);
+    const rem = Math.max(0, LESSON_DURATION_SEC - elapsed);
+    const m = String(Math.floor(rem / 60)).padStart(2, '0');
+    const sStr = String(rem % 60).padStart(2, '0');
+    $('timerDisplay').textContent = `${m}:${sStr}`;
+  }, 1000);
+
+  // ================= 安全なWeb Audio API効果音 =================
+  let audioCtx = null;
+  function playTone(type) {
+    if (!soundEnabled) return;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) {
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'blip') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(520, now);
+        gain.gain.setValueAtTime(0.03, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+        osc.start(now);
+        osc.stop(now + 0.045);
+      } else if (type === 'win') {
+        osc.type = 'square';
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+          osc.frequency.setValueAtTime(freq, now + idx * 0.065);
+        });
+        gain.gain.setValueAtTime(0.055, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.start(now);
+        osc.stop(now + 0.34);
+      } else if (type === 'hit') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.linearRampToValueAtTime(105, now + 0.22);
+        gain.gain.setValueAtTime(0.07, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      } else if (type === 'boss') {
+        osc.type = 'sawtooth';
+        [146.83, 138.59, 130.81, 98.0].forEach((freq, idx) => {
+          osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+        });
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+        osc.start(now);
+        osc.stop(now + 0.65);
+      } else if (type === 'gameover') {
+        osc.type = 'sawtooth';
+        [293.66, 261.63, 220.0, 146.83].forEach((freq, idx) => {
+          osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+        });
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+        osc.start(now);
+        osc.stop(now + 0.72);
+      }
+    } catch (e) {
+      // 音声ブロック・非対応ブラウザでの安全ガード
+    }
+  }
+
+  window.toggleSound = function () {
+    soundEnabled = !soundEnabled;
+    $('soundBtn').textContent = soundEnabled ? '🔊' : '🔇';
+  };
+
+  // ================= 選択肢のシャッフル機能 =================
+  const BASE_CHOICES = [
+    { answer: 'up', emoji: '📈', label: '高くなる' },
+    { answer: 'same', emoji: '➡️', label: '変わらない' },
+    { answer: 'down', emoji: '📉', label: '安くなる' }
+  ];
+
+  function renderChoices(shuffleOrder = false) {
+    const items = [...BASE_CHOICES];
+    if (shuffleOrder) {
+      for (let i = items.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [items[i], items[j]] = [items[j], items[i]];
+      }
+    }
+    const container = $('answerChoices');
+    container.innerHTML = items.map(item => `
+      <button type="button" class="rpg-btn choice-btn" data-answer="${item.answer}" onclick="choose('${item.answer}')">
+        <span class="emoji">${item.emoji}</span>
+        <span>${item.label}</span>
+      </button>
+    `).join('');
+  }
+
+  // ================= 難易度別クエストデータ（各モード15問・計60問の問題バンク） =================
+  // 需要曲線(D)＝赤、供給曲線(S)＝青で全ヒント・解説・シフト量を統一
+  const QUESTS = {
+    easy: [
+      {
+        icon: '🎮',
+        t: '新作ゲーム機がテレビで紹介され、「買いたい！」と思う人がとても増えた。',
+        hint: '「買いたい人」が増えるので、赤い需要曲線(D)を右へ動かそう！',
+        d: 15, s: 0, a: 'up',
+        why: '買いたい人（需要）が増えたので<b>赤い需要曲線(D)が右へ</b>移動します。商品は限られているため、欲しい人が増えて均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '🥬',
+        t: '今年は天気がよく、キャベツが例年よりたくさん収穫できた。',
+        hint: '「売られる量」が増えるので、青い供給曲線(S)を右へ動かそう！',
+        d: 0, s: 15, a: 'down',
+        why: '市場に出せる野菜（供給）が増えたので<b>青い供給曲線(S)が右へ</b>移動します。たくさん手に入るようになるため、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🧋',
+        t: 'あるドリンクのブームが終わり、買いたいと思う人が減ってしまった。',
+        hint: '「買いたい人」が減るので、赤い需要曲線(D)を左へ動かそう！',
+        d: -15, s: 0, a: 'down',
+        why: '買いたい人（需要）が減ったので<b>赤い需要曲線(D)が左へ</b>移動します。売れにくくなるため、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🏭',
+        t: '材料不足のため、工場で商品をあまり作れなくなってしまった。',
+        hint: '「作れる量」が減るので、青い供給曲線(S)を左へ動かそう！',
+        d: 0, s: -15, a: 'up',
+        why: '市場に出せる商品（供給）が減ったので<b>青い供給曲線(S)が左へ</b>移動します。品不足になるため、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '🎤',
+        t: '人気アーティストのライブチケットを欲しがるファンが殺到した。',
+        hint: '「欲しい人」が増えるので、赤い需要曲線(D)を右へ動かそう！',
+        d: 15, s: 0, a: 'up',
+        why: 'チケットを求める人（需要）が増えたので<b>赤い需要曲線(D)が右へ</b>移動します。会場の席数（供給）は同じなので、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '🐟',
+        t: '港でサンマが大漁になり、お店に並ぶサンマの量が大幅に増えた。',
+        hint: 'お店に「売られる量」が増えるので、青い供給曲線(S)を右へ動かそう！',
+        d: 0, s: 15, a: 'down',
+        why: '市場に届くサンマ（供給）が増えたので<b>青い供給曲線(S)が右へ</b>移動します。たくさん出回るため、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🏖️',
+        t: '夏休みの旅行シーズンになり、リゾートホテルに泊まりたい人が増えた。',
+        hint: 'ホテルを「利用したい人」が増えるので、赤い需要曲線(D)を右へ動かそう！',
+        d: 15, s: 0, a: 'up',
+        why: '宿泊したい人（需要）が増えたので<b>赤い需要曲線(D)が右へ</b>移動します。部屋の数はすぐには増えないため、宿泊料金（均衡価格）は<b>高くなります</b>。'
+      },
+      {
+        icon: '❄️',
+        t: '記録的な大雪で道路が通行止めになり、スーパーに届く野菜が減った。',
+        hint: 'スーパーに「届く量」が減るので、青い供給曲線(S)を左へ動かそう！',
+        d: 0, s: -15, a: 'up',
+        why: 'お店に並べられる量（供給）が減ったので<b>青い供給曲線(S)が左へ</b>移動します。品薄になるため、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '📼',
+        t: '動画配信サービスが広まり、DVDをレンタルしたい人が減った。',
+        hint: 'DVDを「借りたい人」が減るので、赤い需要曲線(D)を左へ動かそう！',
+        d: -15, s: 0, a: 'down',
+        why: '借りたい人（需要）が減ったので<b>赤い需要曲線(D)が左へ</b>移動します。借り手が少なくなるため、レンタル料金（均衡価格）は<b>安くなります</b>。'
+      },
+      {
+        icon: '🍞',
+        t: 'パン屋さんが新しいオーブンを導入し、毎日たくさんパンを焼けるようになった。',
+        hint: '「作れる量」が増えるので、青い供給曲線(S)を右へ動かそう！',
+        d: 0, s: 15, a: 'down',
+        why: 'お店が用意できる量（供給）が増えたので<b>青い供給曲線(S)が右へ</b>移動します。商品が増えるため、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🍫',
+        t: 'バレンタインデーが近づき、チョコレートを買いたい人が増えた。',
+        hint: '「買いたい人」が増えるので、赤い需要曲線(D)を右へ動かそう！',
+        d: 15, s: 0, a: 'up',
+        why: '買いたい人（需要）が増えたので<b>赤い需要曲線(D)が右へ</b>移動します。欲しい人が増えるため、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '🍊',
+        t: '台風でみかんの木が傷み、収穫できるみかんの量が大きく減った。',
+        hint: '「収穫できる量」が減るので、青い供給曲線(S)を左へ動かそう！',
+        d: 0, s: -15, a: 'up',
+        why: '市場に出せるみかん（供給）が減ったので<b>青い供給曲線(S)が左へ</b>移動します。量が少なくなるため、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '✏️',
+        t: '学校でタブレット学習が始まり、紙のノートを買う生徒が減った。',
+        hint: 'ノートを「買う人」が減るので、赤い需要曲線(D)を左へ動かそう！',
+        d: -15, s: 0, a: 'down',
+        why: '買いたい人（需要）が減ったので<b>赤い需要曲線(D)が左へ</b>移動します。売れにくくなるため、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🥚',
+        t: '養鶏場の設備が整い、市場に出荷される卵の数が大きく増えた。',
+        hint: '「出荷される量」が増えるので、青い供給曲線(S)を右へ動かそう！',
+        d: 0, s: 15, a: 'down',
+        why: '市場に出回る卵（供給）が増えたので<b>青い供給曲線(S)が右へ</b>移動します。供給が増えるため、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🎢',
+        t: '遊園地に新しいジェットコースターができ、遊びに行きたい人が増えた。',
+        hint: '「行きたい人」が増えるので、赤い需要曲線(D)を右へ動かそう！',
+        d: 15, s: 0, a: 'up',
+        why: '入場したい人（需要）が増えたので<b>赤い需要曲線(D)が右へ</b>移動します。人気が高まるため、チケットの均衡価格は<b>高くなります</b>。'
+      }
+    ],
+    normal: [
+      {
+        icon: '📱',
+        t: '有名インフルエンサーがSNSでスニーカーを絶賛！注文が殺到している。',
+        d: 15, s: 0, a: 'up',
+        why: 'SNSの影響で買いたい人（需要）が急増し、<b>赤い需要曲線(D)が右へ</b>シフトします。供給が変わらなければ均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '⛈️',
+        t: '記録的な台風と猛暑により、トマトの収穫量が大きく減ってしまった。',
+        d: 0, s: -15, a: 'up',
+        why: '市場に出回るトマト（供給）が減るため、<b>青い供給曲線(S)が左へ</b>シフトします。品薄になるため均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '🤖',
+        t: '工場に最新ロボットを導入し、同じ時間で2倍の商品を作れるようになった！',
+        d: 0, s: 15, a: 'down',
+        why: '生産効率が上がり市場に出せる量が増えるため、<b>青い供給曲線(S)が右へ</b>シフトし、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🧥',
+        t: '春になって暖かくなり、冬用の分厚いコートを買いたい人が減った。',
+        d: -15, s: 0, a: 'down',
+        why: '季節の終わりで買いたい人（需要）が減るため、<b>赤い需要曲線(D)が左へ</b>シフトし、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '😷',
+        t: 'インフルエンザが流行し、予防のためにマスクを求める人が急増した。',
+        d: 15, s: 0, a: 'up',
+        why: '感染予防で買いたい人（需要）が急増するため、<b>赤い需要曲線(D)が右へ</b>シフトし、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '⛽',
+        t: '運送用の燃料代が大きく値上がりし、メーカーが商品をあまり出荷できなくなった。',
+        d: 0, s: -15, a: 'up',
+        why: 'コスト上昇により市場へ出せる量（供給）が減るため、<b>青い供給曲線(S)が左へ</b>シフトし、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '🍚',
+        t: 'パンの値段が大きく上がったため、代わりに「お米」を買おうとする人が増えた。',
+        d: 15, s: 0, a: 'up',
+        why: 'パンの値上がりにより、代わりに買われるお米の需要が増えるため、<b>赤い需要曲線(D)が右へ</b>シフトし、お米の均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '🎆',
+        t: '悪天候で夏の花火大会が中止になり、会場周辺でうちわを買いたい人が減った。',
+        d: -15, s: 0, a: 'down',
+        why: 'イベント中止で買いたい人（需要）が大きく減るため、<b>赤い需要曲線(D)が左へ</b>シフトし、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🌞',
+        t: '太陽光発電の技術が進歩し、発電コストが下がって電力を多く供給できるようになった。',
+        d: 0, s: 15, a: 'down',
+        why: '安いコストでたくさん発電（供給）できるようになるため、<b>青い供給曲線(S)が右へ</b>シフトし、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🎄',
+        t: 'クリスマスが終わった12月26日になり、クリスマスケーキを買いたい人が急に減った。',
+        d: -15, s: 0, a: 'down',
+        why: 'シーズン終了で買いたい人（需要）が急減するため、<b>赤い需要曲線(D)が左へ</b>シフトし、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '💻',
+        t: '世界的な半導体不足で部品が手に入らず、パソコンの生産台数が大きく減った。',
+        d: 0, s: -15, a: 'up',
+        why: '部品不足によって生産・販売できる台数（供給）が減るため、<b>青い供給曲線(S)が左へ</b>シフトし、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '☕',
+        t: '海外から輸入されるコーヒー豆の関税が引き下げられ、国内に大量に輸入されるようになった。',
+        d: 0, s: 15, a: 'down',
+        why: '国内の市場に出回るコーヒー豆（供給）が増えるため、<b>青い供給曲線(S)が右へ</b>シフトし、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🩺',
+        t: 'テレビの健康番組で「納豆が体に良い」と特集され、スーパーで納豆を買う人が殺到した。',
+        d: 15, s: 0, a: 'up',
+        why: '番組の影響で買いたい人（需要）が急増するため、<b>赤い需要曲線(D)が右へ</b>シフトし、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '🚅',
+        t: '新しい新幹線が開通して移動が便利になり、同じ区間の高速バスを利用したい人が減った。',
+        d: -15, s: 0, a: 'down',
+        why: '新幹線へ利用者が流れたことで高速バスに乗りたい人（需要）が減るため、<b>赤い需要曲線(D)が左へ</b>シフトし、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '📚',
+        t: '電子書籍の普及で紙の文庫本を読む人が減ったため、書店で文庫本を買いたい人が減った。',
+        d: -15, s: 0, a: 'down',
+        why: '紙の本を買いたい人（需要）が減るため、<b>赤い需要曲線(D)が左へ</b>シフトし、均衡価格は<b>安くなります</b>。'
+      }
+    ],
+    hard: [
+      {
+        icon: '🍦',
+        t: '猛暑でアイスの需要が急増したのに、同時にミルク不足でアイスの生産量が減った！',
+        d: 15, s: -15, a: 'up',
+        why: '<b>赤い需要曲線(D)が右へ</b>、<b>青い供給曲線(S)が左へ</b>移動します。どちらも価格を押し上げる方向にはたらくため、均衡価格は<b>大きく高く</b>なります。'
+      },
+      {
+        icon: '📉',
+        t: '流行が終わって買いたい人が減り、さらに工場の増設で供給量が増えてしまった。',
+        d: -15, s: 15, a: 'down',
+        why: '<b>赤い需要曲線(D)が左へ</b>、<b>青い供給曲線(S)が右へ</b>移動します。どちらも価格を下げる方向にはたらくため、均衡価格は<b>大きく安く</b>なります。'
+      },
+      {
+        icon: '💳',
+        t: 'スマホ決済の普及で買いたい人が増え、同時に技術進歩で同じだけ多く作れるようになった。',
+        d: 15, s: 15, a: 'same',
+        why: '<b>赤い需要曲線(D)が右へ</b>、<b>青い供給曲線(S)も同じ幅だけ右へ</b>移動します。価格の上昇と下落が打ち消し合うため、均衡価格は<b>ほぼ変わりません</b>（取引量は増加）。'
+      },
+      {
+        icon: '🥗',
+        t: '健康ブームで買いたい人が増えた一方、原材料の輸入が止まり生産量が減った。',
+        d: 15, s: -15, a: 'up',
+        why: '需要の増加（赤のDが右）も供給の減少（青のSが左）も、どちらも商品を不足させ価格を上げる方向にはたらくため、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '⚡',
+        t: '省エネ家電の買い替え需要が減ったが、部品不足でメーカーの生産量も同じだけ減った。',
+        d: -15, s: -15, a: 'same',
+        why: '<b>赤い需要曲線(D)が左へ</b>、<b>青い供給曲線(S)も同じ幅だけ左へ</b>移動します。価格を下げる力と上げる力が釣り合うため、均衡価格は<b>ほぼ変わりません</b>（取引量は減少）。'
+      },
+      {
+        icon: '🍊',
+        t: '風邪の流行でオレンジジュースを買いたい人が増えたうえ、不作でオレンジの収穫量も減った。',
+        d: 15, s: -15, a: 'up',
+        why: '買いたい人の増加（<b>赤のDが右</b>）と収穫量の減少（<b>青のSが左</b>）が同時に起きるため、品不足が深刻になり均衡価格は<b>大きく高く</b>なります。'
+      },
+      {
+        icon: '💿',
+        t: '音楽配信の普及でCDを買いたい人が減り、さらに自動プレス機でCDの生産量が増えた。',
+        d: -15, s: 15, a: 'down',
+        why: '買いたい人の減少（<b>赤のDが左</b>）と生産量の増加（<b>青のSが右</b>）が同時に起きるため、商品が余りやすくなり均衡価格は<b>大きく安く</b>なります。'
+      },
+      {
+        icon: '🚲',
+        t: '健康志向で自転車を買いたい人が増え、同時に海外工場の稼働で同じだけ多く供給されるようになった。',
+        d: 15, s: 15, a: 'same',
+        why: '需要の増加（<b>赤のDが右</b>）と供給の増加（<b>青のSが右</b>）が同じ大きさで重なるため、価格の上がり下がりが相殺され<b>ほぼ変わりません</b>。'
+      },
+      {
+        icon: '🧶',
+        t: '冬物のセーターを買う人が減り、同時に毛糸の輸入減でセーターの生産量も同じだけ減った。',
+        d: -15, s: -15, a: 'same',
+        why: '需要の減少（<b>赤のDが左</b>）と供給の減少（<b>青のSが左</b>）が同じ大きさで起こるため、価格を下げる力と上げる力が釣り合い<b>ほぼ変わりません</b>。'
+      },
+      {
+        icon: '🍱',
+        t: 'お花見シーズンでお弁当の需要が急増したが、人手不足でお弁当を作れる量が減ってしまった。',
+        d: 15, s: -15, a: 'up',
+        why: '需要増（<b>赤のDが右</b>）と供給減（<b>青のSが左</b>）のダブルパンチにより、どちらも価格を押し上げるため均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '📷',
+        t: 'スマホカメラの進化で専用デジカメを買う人が減った一方、生産効率化で供給量が増えてしまった。',
+        d: -15, s: 15, a: 'down',
+        why: '需要減（<b>赤のDが左</b>）と供給増（<b>青のSが右</b>）が同時に起こるため、どちらも価格を下げる方向にはたらき均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🌽',
+        t: 'バイオ燃料用にトウモロコシの需要が増えたと同時に、品種改良で収穫量も同じだけ増えた。',
+        d: 15, s: 15, a: 'same',
+        why: '需要増（<b>赤のDが右</b>）による値上がり圧力と、供給増（<b>青のSが右</b>）による値下がり圧力が釣り合うため、均衡価格は<b>ほぼ変わりません</b>。'
+      },
+      {
+        icon: '📰',
+        t: '電子雑誌の普及で紙の雑誌を読む人が減ったと同時に、製紙工場の縮小で供給量も同じだけ減った。',
+        d: -15, s: -15, a: 'same',
+        why: '需要減（<b>赤のDが左</b>）と供給減（<b>青のSが左</b>）が同じ幅で移動するため、均衡価格は<b>ほぼ変わりません</b>（取引量は減ります）。'
+      },
+      {
+        icon: '🍣',
+        t: '和食ブームでサーモンの需要が急増したのに、海水温の上昇でサーモンの水揚げ量が減った。',
+        d: 15, s: -15, a: 'up',
+        why: '欲しい人が増え（<b>赤のDが右</b>）、市場に出る量が減る（<b>青のSが左</b>）ため、どちらも価格を上げる方向にはたらき均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '🖥️',
+        t: '在宅勤務の減少でパソコンモニターの需要が減り、同時に新工場の稼働で供給量が増えた。',
+        d: -15, s: 15, a: 'down',
+        why: '買いたい人が減り（<b>赤のDが左</b>）、作られる量が増える（<b>青のSが右</b>）ため、どちらも価格を下げる方向にはたらき均衡価格は<b>安くなります</b>。'
+      }
+    ],
+    // ================= ラスボス戦：VERY HARD（15問・動きの大小＆2段階思考の応用問題） =================
+    veryhard: [
+      {
+        icon: '🐉',
+        t: '猛暑でアイスの買いたい人が【大きく】増えた一方、工場が新ラインを少しだけ動かして生産量も【わずかに】増えた。',
+        d: 25, s: 10, a: 'up',
+        why: '需要の増加（<b>赤のDが右へ大きく+25</b>）と供給の増加（<b>青のSが右へ少し+10</b>）が同時に起きましたが、<b>買いたい人の増え方の方が大きい</b>ため、値上がりする力が勝ち、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '📲',
+        t: '新作ゲームが発売されて買いたい人が【少し】増えたが、ダウンロード販売の普及で用意できる数がそれをはるかに上回って【大きく】増えた。',
+        d: 10, s: 25, a: 'down',
+        why: '需要も増えます（<b>赤のDが右へ少し+10</b>）が、それ以上に供給が<b>大きく増えた（青のSが右へ+25）</b>ため、値下がりする力の方が強くはたらき、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🥬',
+        t: 'SNSで「この野菜は体にいい」と話題になり買いたい人が【少し】増えたが、実は害虫被害で農家の収穫量がそれ以上に【大きく】減っていた。',
+        d: 10, s: -25, a: 'up',
+        why: '買いたい人の増加（<b>赤のDが右へ+10</b>）と収穫量の大幅減少（<b>青のSが左へ-25</b>）が重なり、どちらも商品を不足させる方向にはたらくため、均衡価格は<b>大きく高く</b>なります。'
+      },
+      {
+        icon: '🧥',
+        t: '春が近づいて冬物コートを買いたい人が【大きく】減ったため、メーカーも生産量を【少しだけ】減らして調整した。',
+        d: -25, s: -10, a: 'down',
+        why: '供給も少し減らしました（<b>青のSが左へ-10</b>）が、それ以上に買いたい人の減り方（<b>赤のDが左へ-25</b>）の方が大きいため、売れ残りやすく均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🍫',
+        t: 'カカオ豆の不作でチョコレートの生産量が【大きく】減ってしまったが、同時に健康志向の広がりでチョコを買いたい人も【少しだけ】減った。',
+        d: -10, s: -25, a: 'up',
+        why: '買いたい人も少し減りました（<b>赤のDが左へ-10</b>）が、それ以上に作れる量が<b>大きく減った（青のSが左へ-25）</b>ため、品不足になり均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '🎬',
+        t: '人気マンガのアニメ化が大ヒットして原作本を買いたい人が【大きく】増えたのに、紙の値上がりで出版社が刷る冊数を【少し】減らした。',
+        d: 25, s: -10, a: 'up',
+        why: '欲しい人の大幅増（<b>赤のDが右へ+25</b>）と、刷る冊数の減少（<b>青のSが左へ-10</b>）が同時に起きたため、どちらも価格を押し上げ均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '🍞',
+        t: '小麦の豊作でパンの生産量が【大きく】増えたうえ、テレビでお米の特集が組まれてパンを買いたい人が【少し】減った。',
+        d: -10, s: 25, a: 'down',
+        why: 'パンを買いたい人が減り（<b>赤のDが左へ-10</b>）、パンの生産量が大きく増えた（<b>青のSが右へ+25</b>）ため、どちらも価格を下げる方向にはたらき均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🚲',
+        t: '通勤・通学で自転車を買いたい人が【少し】増えた一方、海外工場の大量生産によって市場に出回る台数は【大きく】増えた。',
+        d: 10, s: 25, a: 'down',
+        why: '需要の増加（<b>赤のDが右へ+10</b>）よりも、供給の増加（<b>青のSが右へ+25</b>）の方が大きいため、商品が余りやすくなり均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🍓',
+        t: 'スイーツブームでイチゴを買いたい人が【大きく】増えたのを見て、農家もビニールハウスを増やして収穫量を【少し】増やした。',
+        d: 25, s: 10, a: 'up',
+        why: '農家も供給を増やしました（<b>青のSが右へ+10</b>）が、それ以上に買いたい人の増え方（<b>赤のDが右へ+25</b>）の方が大きいため、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '⛽',
+        t: '電気自動車の普及でガソリンを買いたい人が【大きく】減ったため、石油会社も精製して売る量を【少しだけ】減らした。',
+        d: -25, s: -10, a: 'down',
+        why: '売りたい量も少し減らしました（<b>青のSが左へ-10</b>）が、買いたい人の減り方（<b>赤のDが左へ-25</b>）の方がずっと大きいため、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🐟',
+        t: '海水温の変化でサンマの水揚げ量が【大きく】減った一方、値上がりを嫌ってサンマを買いたい人も【少し】減った。',
+        d: -10, s: -25, a: 'up',
+        why: '買いたい人も少し減りました（<b>赤のDが左へ-10</b>）が、水揚げ量の減り方（<b>青のSが左へ-25</b>）の方がはるかに大きいため、均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '📱',
+        t: '新しいスマホの予約が殺到して買いたい人が【大きく】増えたが、部品不足で工場が用意できる台数は【少し】減ってしまった。',
+        d: 25, s: -10, a: 'up',
+        why: '需要の大幅増加（<b>赤のDが右へ+25</b>）と供給の減少（<b>青のSが左へ-10</b>）が重なるため、どちらも価格を上げる方向にはたらき均衡価格は<b>高くなります</b>。'
+      },
+      {
+        icon: '💿',
+        t: '音楽配信サービスへ人が流れてCDを買いたい人が【大きく】減ったのに、工場の自動化でCDの生産量は【少し】増えてしまった。',
+        d: -25, s: 10, a: 'down',
+        why: '買いたい人の大幅減少（<b>赤のDが左へ-25</b>）と生産量の増加（<b>青のSが右へ+10</b>）が同時に起きたため、どちらも価格を下げる方向にはたらき均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '☕',
+        t: 'カフェブームでコーヒー豆を買いたい人が【少し】増えたが、ブラジルでの歴史的な大豊作で輸入量が【大きく】増えた。',
+        d: 10, s: 25, a: 'down',
+        why: '買いたい人の増加（<b>赤のDが右へ+10</b>）よりも、輸入量（供給）の増加（<b>青のSが右へ+25</b>）の方が大きいため、均衡価格は<b>安くなります</b>。'
+      },
+      {
+        icon: '🧣',
+        t: '暖冬の影響でマフラーを買いたい人が【大きく】減り、さらに原材料の輸入コスト増で生産量も【少しだけ】減った。',
+        d: -25, s: -10, a: 'down',
+        why: '生産量も少し減りました（<b>青のSが左へ-10</b>）が、暖冬で買いたい人が大きく減った（<b>赤のDが左へ-25</b>）影響の方が強いため、均衡価格は<b>安くなります</b>。'
+      }
+    ]
+  };
+
+  // フィッシャー・イェーツ法で問題バンクから重複なしでcount問をランダム抽出
+  function pickRandomQuestions(pool, count = 5) {
+    const arr = [...pool];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr.slice(0, count);
+  }
+
+  // ================= 教科書準拠・水平平行移動カーブ設計（u ∈ [-38, 38]・0軸非接触） =================
+  const Q_SCALE = 5.13;
+  function xmap(q) {
+    return 82 + q * Q_SCALE;
+  }
+
+  function ymap(p) {
+    return 345 - p * 3.10;
+  }
+
+  // 需要曲線：P_D(u) = 42 - 1.15u + 0.014u^2 （u ∈ [-38, 38] で単調減少かつ下に凸の急勾配カーブ）
+  function pD_u(u) {
+    return 42 - 1.15 * u + 0.014 * u * u;
+  }
+
+  // 供給曲線：P_S(u) = 42 + 1.15u + 0.014u^2 （u ∈ [-38, 38] で単調増加かつ下に凸の急勾配カーブ）
+  function pS_u(u) {
+    return 42 + 1.15 * u + 0.014 * u * u;
+  }
+
+  function priceD(q, shift) {
+    const u = Math.max(-38, Math.min(38, q - (50 + shift)));
+    return pD_u(u);
+  }
+
+  function priceS(q, shift) {
+    const u = Math.max(-38, Math.min(38, q - (50 + shift)));
+    return pS_u(u);
+  }
+
+  // 広い定義域（u ∈ [-38, 38]）で基準形状（shift = 0）を一度だけ生成し、最大シフト（±30）時でも確実に交差させる
+  function buildBaseCurvePoints(type) {
+    const pts = [];
+    for (let u = -38; u <= 38; u += 0.5) {
+      const q = 50 + u;
+      const p = type === 'd' ? pD_u(u) : pS_u(u);
+      pts.push({ u, q, p, x: xmap(q), y: ymap(p) });
+    }
+    return pts;
+  }
+
+  const BASE_D_PTS = buildBaseCurvePoints('d');
+  const BASE_S_PTS = buildBaseCurvePoints('s');
+  const BASE_D_PATH = BASE_D_PTS.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
+  const BASE_S_PATH = BASE_S_PTS.map((pt, i) => `${i === 0 ? 'M' : 'L'}${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ');
+
+  function equilibrium(dd = d, ss = s) {
+    // 対称構造 P_D(q - 50 - dd) = P_S(q - 50 - ss) より交点 q は厳密に 50 + (dd + ss) / 2
+    const q = 50 + (dd + ss) / 2;
+    const p = (priceD(q, dd) + priceS(q, ss)) / 2;
+    return { q, p };
+  }
+
+  function render() {
+    $('dSlider').value = d;
+    $('sSlider').value = s;
+    $('dValue').textContent = d === 0 ? '中央 (0)' : (d > 0 ? `右へ +${d}` : `左へ ${d}`);
+    $('sValue').textContent = s === 0 ? '中央 (0)' : (s > 0 ? `右へ +${s}` : `左へ ${s}`);
+
+    const moved = d !== 0 || s !== 0;
+
+    // 基準線 D0, S0（移動したときのみ薄い点線で残す）
+    $('baseDemandPath').style.display = moved ? 'block' : 'none';
+    $('baseSupplyPath').style.display = moved ? 'block' : 'none';
+    $('baseDemandPath').setAttribute('d', BASE_D_PATH);
+    $('baseSupplyPath').setAttribute('d', BASE_S_PATH);
+
+    // 現在線 D, S：形状・長さ・傾きを一切崩さず、X軸方向へ純粋な水平平行移動
+    $('demandPath').setAttribute('d', BASE_D_PATH);
+    $('supplyPath').setAttribute('d', BASE_S_PATH);
+    $('demandMoveGroup').setAttribute('transform', `translate(${(d * Q_SCALE).toFixed(2)}, 0)`);
+    $('supplyMoveGroup').setAttribute('transform', `translate(${(s * Q_SCALE).toFixed(2)}, 0)`);
+
+    // 初期均衡点 E0
+    const eq0 = equilibrium(0, 0);
+    const ex0 = xmap(eq0.q);
+    const ey0 = ymap(eq0.p);
+    $('baseEqPoint').style.display = moved ? 'block' : 'none';
+    $('baseEqGuides').style.display = moved ? 'block' : 'none';
+    $('baseEqPoint').setAttribute('cx', ex0);
+    $('baseEqPoint').setAttribute('cy', ey0);
+    $('baseEqGuides').setAttribute('d', `M82 ${ey0} H${ex0} V345`);
+    $('p0Label').style.display = moved ? 'block' : 'none';
+    $('q0Label').style.display = moved ? 'block' : 'none';
+    $('e0Label').style.display = moved ? 'block' : 'none';
+    $('p0Label').setAttribute('x', 55);
+    $('p0Label').setAttribute('y', ey0 + 4);
+    $('q0Label').setAttribute('x', ex0 - 8);
+    $('q0Label').setAttribute('y', 363);
+    $('e0Label').setAttribute('x', ex0 - 22);
+    $('e0Label').setAttribute('y', ey0 - 9);
+
+    // 基準線ラベル位置（クリップ内の右端付近）
+    const d0Vis = BASE_D_PTS.filter(pt => pt.x >= 120 && pt.x <= 575 && pt.y >= 52 && pt.y <= 312);
+    const s0Vis = BASE_S_PTS.filter(pt => pt.x >= 120 && pt.x <= 575 && pt.y >= 52 && pt.y <= 312);
+    if (d0Vis.length) {
+      const last = d0Vis[d0Vis.length - 1];
+      $('d0Label').setAttribute('x', Math.min(558, last.x + 4));
+      $('d0Label').setAttribute('y', Math.min(314, last.y + 4));
+    }
+    if (s0Vis.length) {
+      const last = s0Vis[s0Vis.length - 1];
+      $('s0Label').setAttribute('x', Math.min(558, last.x + 4));
+      $('s0Label').setAttribute('y', Math.max(64, last.y - 3));
+    }
+
+    // 新しい均衡点 E1
+    const eq = equilibrium(d, s);
+    const ex = xmap(eq.q);
+    const ey = ymap(eq.p);
+    $('eqPoint').setAttribute('cx', ex);
+    $('eqPoint').setAttribute('cy', ey);
+    $('eqGuides').setAttribute('d', `M82 ${ey} H${ex} V345`);
+
+    $('p1Label').style.display = moved ? 'block' : 'none';
+    $('q1Label').style.display = moved ? 'block' : 'none';
+    $('d0Label').style.display = d !== 0 ? 'block' : 'none';
+    $('s0Label').style.display = s !== 0 ? 'block' : 'none';
+    $('p1Label').setAttribute('x', 53);
+    $('p1Label').setAttribute('y', ey + 5);
+    $('q1Label').setAttribute('x', ex - 8);
+    $('q1Label').setAttribute('y', 363);
+    $('eqLabel').setAttribute('x', Math.min(505, ex - 28));
+    $('eqLabel').setAttribute('y', Math.max(54, ey - 14));
+
+    // ハンドル＆曲線ラベル（クリップ矩形 x:[115..580], y:[48..316] 内の曲線にピタリと追従）
+    const dShifted = BASE_D_PTS
+      .map(pt => ({ x: pt.x + d * Q_SCALE, y: pt.y }))
+      .filter(pt => pt.x >= 120 && pt.x <= 575 && pt.y >= 54 && pt.y <= 312);
+    const sShifted = BASE_S_PTS
+      .map(pt => ({ x: pt.x + s * Q_SCALE, y: pt.y }))
+      .filter(pt => pt.x >= 120 && pt.x <= 575 && pt.y >= 54 && pt.y <= 312);
+
+    if (dShifted.length) {
+      const h = dShifted[Math.floor(dShifted.length * 0.35)];
+      $('dHandle').setAttribute('cx', h.x);
+      $('dHandle').setAttribute('cy', h.y);
+      const end = dShifted[dShifted.length - 1];
+      $('dLabel').textContent = d !== 0 ? '需要曲線(D₁)' : '需要曲線(D)';
+      $('dLabel').setAttribute('x', Math.max(125, Math.min(542, end.x - 16)));
+      $('dLabel').setAttribute('y', Math.min(330, end.y + 15));
+    }
+    if (sShifted.length) {
+      const h = sShifted[Math.floor(sShifted.length * 0.65)];
+      $('sHandle').setAttribute('cx', h.x);
+      $('sHandle').setAttribute('cy', h.y);
+      const end = sShifted[sShifted.length - 1];
+      $('sLabel').textContent = s !== 0 ? '供給曲線(S₁)' : '供給曲線(S)';
+      $('sLabel').setAttribute('x', Math.max(125, Math.min(542, end.x - 36)));
+      $('sLabel').setAttribute('y', Math.max(44, end.y - 8));
+    }
+
+    // リアルタイム価格・数量モニター更新（初期基準 42 を 1,000円 にマッピング）
+    const curPrice = Math.round(((eq.p / 42) * 1000) / 10) * 10;
+    const curQty = Math.round(((eq.q / 50) * 500) / 5) * 5;
+    const pPct = Math.round(((curPrice - 1000) / 1000) * 100);
+
+    $('priceDisplay').textContent = `${curPrice.toLocaleString()}円`;
+    $('qtyDisplay').textContent = `${curQty.toLocaleString()}個`;
+
+    const badge = $('priceDiffBadge');
+    if (pPct > 1) {
+      badge.textContent = `+${pPct}% ↑`;
+      badge.className = 'diff-badge up';
+    } else if (pPct < -1) {
+      badge.textContent = `${pPct}% ↓`;
+      badge.className = 'diff-badge down';
+    } else {
+      badge.textContent = '±0%';
+      badge.className = 'diff-badge';
+    }
+  }
+
+  // ================= 操作・判定ロジック =================
+  window.resetGraph = function () {
+    d = 0;
+    s = 0;
+    selected = null;
+    answered = false;
+    render();
+    syncChoices();
+    $('checkBtn').disabled = false;
+    $('nextBtn').disabled = true;
+  };
+
+  window.nudge = function (which, delta) {
+    if (answered) return;
+    playTone('blip');
+    if (which === 'd') {
+      d = Math.max(-30, Math.min(30, d + delta));
+    } else {
+      s = Math.max(-30, Math.min(30, s + delta));
+    }
+    render();
+  };
+
+  $('dSlider').addEventListener('input', e => {
+    if (!answered) {
+      d = +e.target.value;
+      render();
+    }
+  });
+
+  $('sSlider').addEventListener('input', e => {
+    if (!answered) {
+      s = +e.target.value;
+      render();
+    }
+  });
+
+  window.choose = function (a) {
+    if (answered) return;
+    playTone('blip');
+    selected = a;
+    syncChoices();
+  };
+
+  function syncChoices() {
+    document.querySelectorAll('#answerChoices button').forEach(btn => {
+      btn.classList.toggle('selected', btn.dataset.answer === selected);
+    });
+  }
+
+  function priceDirection(dd, ss) {
+    const diff = equilibrium(dd, ss).p - equilibrium(0, 0).p;
+    return Math.abs(diff) < 1.0 ? 'same' : diff > 0 ? 'up' : 'down';
+  }
+
+  function dirLabel(a) {
+    return a === 'up' ? '高くなる 📈' : a === 'down' ? '安くなる 📉' : '変わらない ➡️';
+  }
+
+  function updateHeartsUI() {
+    const remaining = Math.max(0, MAX_MISTAKES - mistakes);
+    const full = '❤️'.repeat(remaining);
+    const empty = '🖤'.repeat(MAX_MISTAKES - remaining);
+    $('heartsDisplay').textContent = full + empty;
+    const hpPct = remaining === 3 ? 100 : remaining === 2 ? 67 : remaining === 1 ? 34 : 0;
+    const bar = $('hpBar');
+    if (bar) {
+      bar.style.width = `${hpPct}%`;
+    }
+  }
+
+  window.checkAnswer = function () {
+    // 自由練習モードの分析
+    if (mode === 'free') {
+      playTone('win');
+      const actualDir = priceDirection(d, s);
+      const fb = $('feedback');
+      fb.className = 'rpg-inner-box log-box ok';
+      const guessMsg = selected
+        ? (selected === actualDir
+            ? `<span style="color:#15803d;">予想もバッチリ的中！（${dirLabel(selected)}）</span>`
+            : `<span style="color:#c2410c;">予想は「${dirLabel(selected)}」だったけど、実際は「${dirLabel(actualDir)}」だよ！</span>`)
+        : '';
+      fb.innerHTML = `
+        <div>
+          <div class="log-title" style="color: var(--s-blue);">📊 シミュレーション分析結果</div>
+          <div>・🔴需要曲線(D)：<b>${d > 0 ? '右へ（増加）' : d < 0 ? '左へ（減少）' : '移動なし'}</b> ／ 🔵供給曲線(S)：<b>${s > 0 ? '右へ（増加）' : s < 0 ? '左へ（減少）' : '移動なし'}</b></div>
+          <div style="margin-top: 2px; font-weight: 900; color: var(--eq-green);">👉 新しい均衡価格は「${dirLabel(actualDir)}」方向へ変化！</div>
+          ${guessMsg ? `<div style="margin-top: 2px; font-weight: 800;">${guessMsg}</div>` : ''}
+        </div>
+      `;
+      return;
+    }
+
+    // クエストモードの答え合わせ
+    if (answered) return;
+    if (!selected) {
+      const fb = $('feedback');
+      fb.className = 'rpg-inner-box log-box ng';
+      fb.innerHTML = `<div class="log-title" style="color: #b45309;">⚠️ 先に「高くなる・変わらない・安くなる」のどれかを選ぼう！</div>`;
+      return;
+    }
+
+    const q = questions[qi];
+    let shiftOK = false;
+    let dDirOk = false;
+    let sDirOk = false;
+
+    if (mode === 'veryhard') {
+      // VERY HARDでは方向だけでなく「大きく動かした方」と「少し動かした方」の大小関係も判定
+      dDirOk = (q.d === 0 && Math.abs(d) <= 4) || (q.d > 0 && d >= 5) || (q.d < 0 && d <= -5);
+      sDirOk = (q.s === 0 && Math.abs(s) <= 4) || (q.s > 0 && s >= 5) || (q.s < 0 && s <= -5);
+      const dMag = Math.abs(d);
+      const sMag = Math.abs(s);
+      const qDMag = Math.abs(q.d);
+      const qSMag = Math.abs(q.s);
+      let magOrderOk = true;
+      if (qDMag > qSMag) {
+        magOrderOk = dMag > sMag;
+      } else if (qSMag > qDMag) {
+        magOrderOk = sMag > dMag;
+      }
+      shiftOK = dDirOk && sDirOk && magOrderOk;
+    } else {
+      dDirOk = (q.d === 0 && Math.abs(d) <= 4) || (q.d > 0 && d >= 5) || (q.d < 0 && d <= -5);
+      sDirOk = (q.s === 0 && Math.abs(s) <= 4) || (q.s > 0 && s >= 5) || (q.s < 0 && s <= -5);
+      shiftOK = dDirOk && sDirOk;
+    }
+
+    const priceOK = selected === q.a;
+    const fullOK = shiftOK && priceOK;
+
+    attempted++;
+    answered = true;
+    $('checkBtn').disabled = true;
+    $('nextBtn').disabled = false;
+
+    const fb = $('feedback');
+    let isGameOver = false;
+    let earnedThisTurn = 0;
+    let comboBonusThisTurn = 0;
+    const prevLv = lv;
+
+    if (fullOK) {
+      correct++;
+      combo++;
+      playTone('win');
+      const cfg = EXP_CONFIG[mode] || EXP_CONFIG.easy;
+      comboBonusThisTurn = (combo - 1) * 5;
+      earnedThisTurn = cfg.base + comboBonusThisTurn;
+      questXpEarned += earnedThisTurn;
+      gainExp(earnedThisTurn);
+      fb.className = 'rpg-inner-box log-box ok';
+    } else {
+      combo = 0;
+      mistakes++;
+      updateHeartsUI();
+      $('questPanel').classList.remove('shake');
+      void $('questPanel').offsetWidth;
+      $('questPanel').classList.add('shake');
+      d = q.d;
+      s = q.s;
+      render();
+      fb.className = 'rpg-inner-box log-box ng';
+
+      if (mistakes >= MAX_MISTAKES) {
+        isGameOver = true;
+        playTone('gameover');
+        $('nextBtn').disabled = true;
+      } else {
+        playTone('hit');
+      }
+    }
+
+    $('scoreDisplay').textContent = correct;
+    $('totalDisplay').textContent = attempted;
+
+    const fmtShift = val => {
+      if (val === 0) return 'そのまま';
+      const dir = val > 0 ? '右へ' : '左へ';
+      const mag = Math.abs(val) >= 20 ? '大きく' : '少し';
+      return `${dir}${mag}`;
+    };
+
+    const summaryHtml = `
+      <div class="log-summary-pill">
+        🔴D(需要): <b>${fmtShift(q.d)}</b>${dDirOk ? '⭕' : '❌'} ／
+        🔵S(供給): <b>${fmtShift(q.s)}</b>${sDirOk ? '⭕' : '❌'} ／
+        価格: <b>${dirLabel(q.a)}</b>${priceOK ? '⭕' : '❌'}
+      </div>
+    `;
+
+    if (isGameOver) {
+      $('questionTitle').textContent = 'GAME OVER（HPが0になった！）';
+      $('eventIcon').textContent = '💀';
+      $('scenario').textContent = `3回ミスをしてHPが0になってしまった…！最後の問題の解説を確認して、第1問から再挑戦しよう！`;
+      $('hintBox').classList.add('hidden');
+      fb.innerHTML = `
+        <div>
+          <div class="log-title" style="color: #b91c1c;">💀 GAME OVER（3ミスでHPが0になりました）</div>
+          ${summaryHtml}
+          <div style="margin-bottom: 6px;">${q.why}</div>
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+            <button type="button" class="rpg-btn" style="padding: 6px 12px; font-size: 12.5px; background: #fee2e2; color: #991b1b;" onclick="startSet('${mode}')">
+              🔄 最初からやり直す（第1問へ）
+            </button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const remainingHp = MAX_MISTAKES - mistakes;
+    const comboText = combo >= 2 ? `（${combo}連続コンボ +${comboBonusThisTurn}EXP！）` : '';
+    const secretAwakenHtml = (prevLv < 7 && lv === 7)
+      ? `<div style="margin:2px 0; color:#92400e; font-weight:900;">🌟 限界突破！隠しランク「Lv.7 超越の経済神」に覚醒した！</div>`
+      : '';
+    const titleHtml = fullOK
+      ? `<div class="log-title" style="color: #15803d;">🎉 会心の一撃！完全正解！（+${earnedThisTurn} EXP${comboText}）</div>`
+      : `<div class="log-title" style="color: #c2410c;">💥 おしい！残りHP：${remainingHp}（3ミスで最初からやり直し）</div>`;
+
+    fb.innerHTML = `<div>${titleHtml}${secretAwakenHtml}${summaryHtml}<div>${q.why}</div></div>`;
+  };
+
+  // ================= ラスボス解放＆モーダル制御（初回解放時のみモーダル表示） =================
+  function revealVeryHardMode(showPopupIfFirstTime) {
+    const isFirstUnlock = !veryHardUnlocked;
+    veryHardUnlocked = true;
+    try {
+      localStorage.setItem('market_quest_vh_unlocked', '1');
+    } catch (e) {}
+    $('veryHardBtn').classList.remove('hidden');
+    if (showPopupIfFirstTime && isFirstUnlock) {
+      playTone('boss');
+      $('bossModal').classList.remove('hidden');
+    }
+    return isFirstUnlock;
+  }
+
+  window.closeBossModal = function () {
+    $('bossModal').classList.add('hidden');
+  };
+
+  window.challengeBossNow = function () {
+    closeBossModal();
+    startSet('veryhard');
+  };
+
+  // ================= モード切替 =================
+  function setActiveModeTab(m) {
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mode === m);
+    });
+  }
+
+  window.startFree = function () {
+    mode = 'free';
+    setActiveModeTab('free');
+    renderChoices(false);
+    resetGraph();
+
+    $('modeBadge').textContent = '🧭 自由練習';
+    $('modeBadge').classList.remove('boss-tag');
+    $('questionTitle').textContent = 'サンドボックス';
+    $('scoreDisplay').textContent = '0';
+    $('totalDisplay').textContent = '0';
+    $('eventIcon').textContent = '📜';
+    $('scenario').textContent = '赤の「需要曲線(D)」と青の「供給曲線(S)」を自由に動かして、均衡価格と取引量がどう変わるか実験しよう！';
+    $('hintBox').classList.add('hidden');
+
+    // 自由練習モードでは「次へ ▶」ボタンを確実に非表示にする
+    $('checkBtn').textContent = '📊 今のグラフを分析';
+    $('nextBtn').classList.add('hidden');
+
+    const fb = $('feedback');
+    fb.className = 'rpg-inner-box log-box';
+    fb.innerHTML = `
+      <div>
+        <div class="log-title" style="color: var(--ink);">📖 冒険のヒント（需要と供給のルール）</div>
+        <div>・<b>🔴 需要（買いたい量）</b>が増える ➔ 右へ移動 ➔ 価格は<b>高くなる</b></div>
+        <div>・<b>🔵 供給（売りたい量）</b>が増える ➔ 右へ移動 ➔ 価格は<b>安くなる</b></div>
+        <div style="margin-top: 3px; color: var(--s-blue); font-weight: 800;">
+          上の「🌱 EASY（基本）」「⚔️ NORMAL（標準）」「👑 HARD（上級）」からクエストを選ぼう！
+        </div>
+      </div>
+    `;
+  };
+
+  window.startSet = function (level) {
+    mode = level;
+    setActiveModeTab(level);
+    questions = pickRandomQuestions(QUESTS[level], 5);
+    qi = 0;
+    correct = 0;
+    attempted = 0;
+    mistakes = 0;
+    combo = 0;
+    questXpEarned = 0;
+    updateHeartsUI();
+
+    $('scoreDisplay').textContent = '0';
+    $('totalDisplay').textContent = '0';
+
+    const names = {
+      easy: '🌱 EASY（基本）',
+      normal: '⚔️ NORMAL（標準）',
+      hard: '👑 HARD（上級）',
+      veryhard: '🐉 VERY HARD（ラスボス戦）'
+    };
+    $('modeBadge').textContent = names[level];
+    $('modeBadge').classList.toggle('boss-tag', level === 'veryhard');
+
+    $('checkBtn').textContent = '⚔️ 答え合わせ';
+    $('nextBtn').classList.remove('hidden');
+
+    loadQuestion();
+  };
+
+  function loadQuestion() {
+    renderChoices(true);
+    resetGraph();
+    const q = questions[qi];
+    $('questionTitle').textContent = `第 ${qi + 1} 問 / 全 ${questions.length} 問`;
+    $('eventIcon').textContent = q.icon;
+    $('scenario').textContent = q.t;
+
+    if (q.hint) {
+      $('hintText').textContent = q.hint;
+      $('hintBox').classList.remove('hidden');
+    } else {
+      $('hintBox').classList.add('hidden');
+    }
+
+    const fb = $('feedback');
+    fb.className = 'rpg-inner-box log-box';
+    fb.innerHTML = `
+      <div style="font-weight: 800; color: var(--ink-muted);">
+        ① グラフの曲線を左右に動かして、<br>
+        ② 新しい均衡価格を選んだら「⚔️ 答え合わせ」を押そう！
+      </div>
+    `;
+    $('nextBtn').textContent = qi === questions.length - 1 ? '結果を見る ▶' : '次の問題へ ▶';
+  }
+
+  window.nextQuestion = function () {
+    if (mode === 'free') return;
+    if (qi < questions.length - 1) {
+      qi++;
+      loadQuestion();
+    } else {
+      playTone('win');
+      launchConfetti();
+      const rate = Math.round((correct / questions.length) * 100);
+      const rankGrade = rate === 100 ? 'Sランク（完璧！）' : rate >= 80 ? 'Aランク（優秀！）' : rate >= 60 ? 'Bランク（合格！）' : 'Cランク（復習しよう！）';
+      const isPerfect = correct === questions.length;
+      const cfg = EXP_CONFIG[mode] || EXP_CONFIG.easy;
+      const perfectBonus = isPerfect ? cfg.perfect : 0;
+      const prevLv = lv;
+
+      if (perfectBonus > 0) {
+        questXpEarned += perfectBonus;
+        gainExp(perfectBonus);
+      }
+
+      // HARDモードをノーミス（全5問正解）でクリアしたらラスボス解放！
+      let firstTimeBossUnlock = false;
+      if (mode === 'hard' && isPerfect) {
+        firstTimeBossUnlock = revealVeryHardMode(true);
+      }
+
+      const isBossClear = (mode === 'veryhard' && isPerfect);
+      const reachedSecretLv7 = (lv === 7);
+
+      $('questionTitle').textContent = isBossClear ? 'TRUE MASTER!!' : 'QUEST CLEAR!';
+      $('eventIcon').textContent = reachedSecretLv7 ? '🌟' : isBossClear ? '👑' : mode === 'veryhard' ? '🐉' : '🏆';
+      $('scenario').textContent = (isBossClear && reachedSecretLv7)
+        ? `ラスボス・市場王グランデを完全撃破し、隠しランク【Lv.7 超越の経済神】へ到達！キミこそ真の市場価格マスターだ！`
+        : isBossClear
+        ? `ついにラスボス・市場王グランデを打ち破った！全問正解（100%）で「真の市場価格マスター」の称号を手に入れた！`
+        : `クエスト完了！ ${questions.length}問中 ${correct}問正解（正答率 ${rate}%）を達成した！`;
+      $('hintBox').classList.add('hidden');
+
+      const perfectBannerHtml = isPerfect
+        ? `<div style="margin-top:3px; color:#b45309; font-weight:900;">✨ 全問正解（ノーミス）ボーナス：+${perfectBonus} EXP 獲得！</div>`
+        : '';
+      const secretLvBannerHtml = (prevLv < 7 && lv === 7)
+        ? `<div style="margin-top:4px; padding:4px 8px; background:linear-gradient(135deg,#fef08a,#f59e0b); color:#451a03; border:1.5px solid #92400e; border-radius:6px; font-weight:900;">🌟 限界突破！隠しランク「Lv.7 超越の経済神」に覚醒した！</div>`
+        : '';
+      const bossBannerHtml = (mode === 'hard' && isPerfect)
+        ? `<div style="margin-top:4px; padding:4px 8px; background:#3b0764; color:#fef08a; border-radius:6px; font-weight:900;">🐉 HARDノーミス達成！${firstTimeBossUnlock ? 'ラスボス戦「VERY HARD」が解放された！' : 'ラスボス戦「VERY HARD」へ挑戦可能！'}</div>`
+        : '';
+
+      const fb = $('feedback');
+      fb.className = 'rpg-inner-box log-box ok';
+      fb.innerHTML = `
+        <div>
+          <div class="log-title" style="color: #15803d;">🎊 クエストクリア！評価：${rankGrade}</div>
+          <div>今回の獲得EXP：<b>+${questXpEarned} EXP</b>（現在 Lv.${lv} ${$('rankTitle').textContent}／累計 ${xp} EXP）</div>
+          ${perfectBannerHtml}
+          ${secretLvBannerHtml}
+          ${bossBannerHtml}
+          <div style="margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+            <button type="button" class="rpg-btn" style="padding: 5px 10px; font-size: 12px; background: #fef08a; color: var(--ink);" onclick="startSet('${mode}')">
+              🔄 同じモードの別問題に挑戦（全15問から再抽選）
+            </button>
+          </div>
+        </div>
+      `;
+      $('nextBtn').disabled = true;
+    }
+  };
+
+  // ================= グラフ上の直接ドラッグ操作（基準位置からの水平ズレを正確に算出） =================
+  const svg = $('graph');
+  let drag = null;
+
+  function svgPoint(evt) {
+    const r = svg.getBoundingClientRect();
+    return {
+      x: (evt.clientX - r.left) * (640 / r.width),
+      y: (evt.clientY - r.top) * (390 / r.height)
+    };
+  }
+
+  function pointerDown(e) {
+    if (answered) return;
+    const p = svgPoint(e);
+    const dX = parseFloat($('dHandle').getAttribute('cx'));
+    const dY = parseFloat($('dHandle').getAttribute('cy'));
+    const sX = parseFloat($('sHandle').getAttribute('cx'));
+    const sY = parseFloat($('sHandle').getAttribute('cy'));
+
+    if (Math.hypot(p.x - dX, p.y - dY) < 32) {
+      drag = 'd';
+    } else if (Math.hypot(p.x - sX, p.y - sY) < 32) {
+      drag = 's';
+    } else if (p.x > 110 && p.x < 580 && p.y > 48 && p.y < 320) {
+      const q = (p.x - 82) / Q_SCALE;
+      const distD = Math.abs(p.y - ymap(priceD(q, d)));
+      const distS = Math.abs(p.y - ymap(priceS(q, s)));
+      if (distD < 25 && distD <= distS) {
+        drag = 'd';
+      } else if (distS < 25) {
+        drag = 's';
+      }
+    }
+    if (drag) {
+      svg.setPointerCapture(e.pointerId);
+    }
+  }
+
+  function pointerMove(e) {
+    if (!drag || answered) return;
+    const p = svgPoint(e);
+    const q = (p.x - 82) / Q_SCALE;
+    const clampedP = Math.max(18, Math.min(92, (345 - p.y) / 3.10));
+    const disc = Math.max(0, 1.15 * 1.15 - 4 * 0.014 * (42 - clampedP));
+    if (drag === 'd') {
+      // P_D(u) = 42 - 1.15u + 0.014u^2 の逆関数 u ∈ [-38, 38]
+      const u = (1.15 - Math.sqrt(disc)) / (2 * 0.014);
+      const q0 = 50 + u;
+      d = Math.max(-30, Math.min(30, Math.round(q - q0)));
+    } else {
+      // P_S(u) = 42 + 1.15u + 0.014u^2 の逆関数 u ∈ [-38, 38]
+      const u = (-1.15 + Math.sqrt(disc)) / (2 * 0.014);
+      const q0 = 50 + u;
+      s = Math.max(-30, Math.min(30, Math.round(q - q0)));
+    }
+    render();
+  }
+
+  svg.addEventListener('pointerdown', pointerDown);
+  svg.addEventListener('pointermove', pointerMove);
+  svg.addEventListener('pointerup', () => { drag = null; });
+  svg.addEventListener('pointercancel', () => { drag = null; });
+
+  // ================= クリア時の紙吹雪エフェクト =================
+  function launchConfetti() {
+    const canvas = $('confettiCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = ['#e63946', '#2b6cb0', '#2a9d8f', '#eab308', '#f97316'];
+    const pieces = Array.from({ length: 75 }, () => ({
+      x: Math.random() * canvas.width,
+      y: -20 - Math.random() * 120,
+      w: 7 + Math.random() * 6,
+      h: 5 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      vy: 2.5 + Math.random() * 3.5,
+      vx: -1.5 + Math.random() * 3,
+      rot: Math.random() * Math.PI * 2,
+      vrot: -0.1 + Math.random() * 0.2
+    }));
+
+    let frame = 0;
+    function step() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      pieces.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      });
+      frame++;
+      if (frame < 130) {
+        requestAnimationFrame(step);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+    requestAnimationFrame(step);
+  }
+
+  // 初期起動
+  if (veryHardUnlocked) {
+    $('veryHardBtn').classList.remove('hidden');
+  }
+  gainExp(0);
+  render();
+  startFree();
+})();
+</script>
+</body>
+</html>
